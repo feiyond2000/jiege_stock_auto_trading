@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>杰哥自动化交易系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .navbar {
+            background-color: #343a40;
+        }
+        .navbar-brand {
+            font-weight: bold;
+        }
+        .card {
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .card-header {
+            font-weight: bold;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+        }
+        .btn-primary {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+        .btn-success {
+            background-color: #198754;
+            border-color: #198754;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+        .btn-warning {
+            background-color: #ffc107;
+            border-color: #ffc107;
+            color: #212529;
+        }
+        .badge-success {
+            background-color: #198754;
+        }
+        .badge-danger {
+            background-color: #dc3545;
+        }
+        .badge-warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        .badge-info {
+            background-color: #0dcaf0;
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 0, 0, 0.075);
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        .status-connected {
+            background-color: #198754;
+        }
+        .status-disconnected {
+            background-color: #dc3545;
+        }
+        .status-running {
+            background-color: #198754;
+        }
+        .status-stopped {
+            background-color: #dc3545;
+        }
+        .loading {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            border-top-color: #0d6efd;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-graph-up"></i> 杰哥自动化交易系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#dashboard">仪表盘</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#monitor">股票监控</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#trading">交易管理</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#alerts">提醒规则</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#strategies">交易策略</a>
+                    </li>
+                </ul>
+                <div class="d-flex">
+                    <button id="btn-start-system" class="btn btn-success btn-sm me-2">
+                        <i class="bi bi-play-fill"></i> 启动系统
+                    </button>
+                    <button id="btn-stop-system" class="btn btn-danger btn-sm">
+                        <i class="bi bi-stop-fill"></i> 停止系统
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <div class="container mt-4">
+        <!-- 系统状态 -->
+        <div class="row" id="dashboard">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-speedometer2"></i> 系统状态</span>
+                        <div>
+                            <button id="btn-connect" class="btn btn-primary btn-sm me-2">
+                                <i class="bi bi-link"></i> 连接API
+                            </button>
+                            <button id="btn-disconnect" class="btn btn-secondary btn-sm">
+                                <i class="bi bi-link-45deg"></i> 断开API
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">API连接</h5>
+                                        <p class="card-text">
+                                            <span id="api-status" class="badge bg-danger">未连接</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">股票监控</h5>
+                                        <p class="card-text">
+                                            <span id="monitor-status" class="badge bg-danger">未运行</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">自动交易</h5>
+                                        <p class="card-text">
+                                            <span id="trade-status" class="badge bg-danger">未运行</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">账户信息</h5>
+                                        <div id="account-info">
+                                            <p class="text-muted">未连接API或获取账户信息失败</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">市场状态</h5>
+                                        <div id="market-info">
+                                            <p class="text-muted">未连接API或获取市场状态失败</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 股票监控 -->
+        <div class="row mt-4" id="monitor">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-eye"></i> 股票监控</span>
+                        <div>
+                            <button id="btn-start-monitor" class="btn btn-success btn-sm me-2">
+                                <i class="bi bi-play-fill"></i> 启动监控
+                            </button>
+                            <button id="btn-stop-monitor" class="btn btn-danger btn-sm">
+                                <i class="bi bi-stop-fill"></i> 停止监控
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <div class="input-group">
+                                    <input type="text" id="stock-code" class="form-control" placeholder="输入股票代码 (例如: HK.00700)">
+                                    <select id="stock-market" class="form-select" style="max-width: 100px;">
+                                        <option value="HK">港股</option>
+                                        <option value="US">美股</option>
+                                        <option value="CN">A股</option>
+                                    </select>
+                                    <button id="btn-add-stock" class="btn btn-primary">
+                                        <i class="bi bi-plus"></i> 添加股票
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>股票代码</th>
+                                        <th>股票名称</th>
+                                        <th>最新价格</th>
+                                        <th>涨跌幅</th>
+                                        <th>成交量</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stock-list">
+                                    <tr>
+                                        <td colspan="6" class="text-center">暂无监控股票</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 交易管理 -->
+        <div class="row mt-4" id="trading">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-currency-exchange"></i> 交易管理</span>
+                        <div>
+                            <button id="btn-start-trade" class="btn btn-success btn-sm me-2">
+                                <i class="bi bi-play-fill"></i> 启动自动交易
+                            </button>
+                            <button id="btn-stop-trade" class="btn btn-danger btn-sm">
+                                <i class="bi bi-stop-fill"></i> 停止自动交易
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <ul class="nav nav-tabs" id="tradingTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="orders-tab" data-bs-toggle="tab" data-bs-target="#orders" type="button" role="tab">订单管理</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="positions-tab" data-bs-toggle="tab" data-bs-target="#positions" type="button" role="tab">持仓管理</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="manual-order-tab" data-bs-toggle="tab" data-bs-target="#manual-order" type="button" role="tab">手动下单</button>
+                            </li>
+                        </ul>
+                        <div class="tab-content mt-3" id="tradingTabsContent">
+                            <!-- 订单管理 -->
+                            <div class="tab-pane fade show active" id="orders" role="tabpanel">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>订单ID</th>
+                                                <th>股票代码</th>
+                                                <th>方向</th>
+                                                <th>数量</th>
+                                                <th>价格</th>
+                                                <th>状态</th>
+                                                <th>创建时间</th>
+                                                <th>操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="order-list">
+                                            <tr>
+                                                <td colspan="8" class="text-center">暂无订单</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <!-- 持仓管理 -->
+                            <div class="tab-pane fade" id="positions" role="tabpanel">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>股票代码</th>
+                                                <th>持仓数量</th>
+                                                <th>可卖数量</th>
+                                                <th>成本价</th>
+                                                <th>当前价</th>
+                                                <th>市值</th>
+                                                <th>盈亏</th>
+                                                <th>盈亏比例</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="position-list">
+                                            <tr>
+                                                <td colspan="8" class="text-center">暂无持仓</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <!-- 手动下单 -->
+                            <div class="tab-pane fade" id="manual-order" role="tabpanel">
+                                <form id="order-form">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="order-stock-code" class="form-label">股票代码</label>
+                                            <input type="text" class="form-control" id="order-stock-code" placeholder="例如: HK.00700" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="order-market" class="form-label">市场</label>
+                                            <select class="form-select" id="order-market">
+                                                <option value="HK">港股</option>
+                                                <option value="US">美股</option>
+                                                <option value="CN">A股</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="order-direction" class="form-label">交易方向</label>
+                                            <select class="form-select" id="order-direction" required>
+                                                <option value="BUY">买入</option>
+                                                <option value="SELL">卖出</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="order-quantity" class="form-label">数量</label>
+                                            <input type="number" class="form-control" id="order-quantity" min="1" required>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="order-price" class="form-label">价格</label>
+                                            <input type="number" class="form-control" id="order-price" step="0.001" placeholder="留空表示市价单">
+                                        </div>
+                                        <div class="col-md-6 mb-3 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-primary w-100">
+                                                <i class="bi bi-send"></i> 提交订单
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 提醒规则 -->
+        <div class="row mt-4" id="alerts">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-bell"></i> 提醒规则
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <form id="alert-form" class="row g-3">
+                                    <div class="col-md-3">
+                                        <label for="alert-stock-code" class="form-label">股票代码</label>
+                                        <input type="text" class="form-control" id="alert-stock-code" placeholder="例如: HK.00700" required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="alert-type" class="form-label">提醒类型</label>
+                                        <select class="form-select" id="alert-type" required>
+                                            <option value="price">价格</option>
+                                            <option value="percent">涨跌幅</option>
+                                            <option value="volume">成交量</option>
+                                            <option value="ma_cross">均线交叉</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="alert-condition" class="form-label">条件</label>
+                                        <select class="form-select" id="alert-condition" required>
+                                            <option value="above">大于</option>
+                                            <option value="below">小于</option>
+                                            <option value="equal">等于</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="alert-value" class="form-label">值</label>
+                                        <input type="text" class="form-control" id="alert-value" required>
+                                    </div>
+                                    <div class="col-12 mt-3">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-plus"></i> 添加提醒规则
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>股票代码</th>
+                                        <th>类型</th>
+                                        <th>条件</th>
+                                        <th>值</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="alert-list">
+                                    <tr>
+                                        <td colspan="7" class="text-center">暂无提醒规则</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 交易策略 -->
+        <div class="row mt-4 mb-4" id="strategies">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-gear"></i> 交易策略
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>策略名称</th>
+                                        <th>策略类型</th>
+                                        <th>状态</th>
+                                        <th>适用股票</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="strategy-list">
+                                    <tr>
+                                        <td colspan="5" class="text-center">暂无交易策略</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示消息容器 -->
+    <div class="toast-container"></div>
+
+    <!-- JavaScript 库 -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            // 全局变量
+            let refreshInterval;
+            
+            // 显示提示消息
+            function showToast(message, type = 'success') {
+                const toastId = 'toast-' + Date.now();
+                const bgClass = type === 'success' ? 'bg-success' : type === 'error' ? 'bg-danger' : 'bg-warning';
+                const toast = `
+                    <div id="${toastId}" class="toast ${bgClass} text-white" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="toast-header">
+                            <strong class="me-auto">${type === 'success' ? '成功' : type === 'error' ? '错误' : '警告'}</strong>
+                            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                        <div class="toast-body">
+                            ${message}
+                        </div>
+                    </div>
+                `;
+                $('.toast-container').append(toast);
+                const toastElement = new bootstrap.Toast(document.getElementById(toastId), { delay: 5000 });
+                toastElement.show();
+                
+                // 自动移除
+                setTimeout(() => {
+                    $(`#${toastId}`).remove();
+                }, 5000);
+            }
+            
+            // 刷新系统状态
+            function refreshStatus() {
+                $.ajax({
+                    url: '/api/status',
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            const data = response.data;
+                            
+                            // 更新API连接状态
+                            if (data.api_connected) {
+                                $('#api-status').removeClass('bg-danger').addClass('bg-success').text('已连接');
+                                $('#btn-connect').prop('disabled', true);
+                                $('#btn-disconnect').prop('disabled', false);
+                            } else {
+                                $('#api-status').removeClass('bg-success').addClass('bg-danger').text('未连接');
+                                $('#btn-connect').prop('disabled', false);
+                                $('#btn-disconnect').prop('disabled', true);
+                            }
+                            
+                            // 更新监控状态
+                            if (data.monitor_running) {
+                                $('#monitor-status').removeClass('bg-danger').addClass('bg-success').text('运行中');
+                                $('#btn-start-monitor').prop('disabled', true);
+                                $('#btn-stop-monitor').prop('disabled', false);
+                            } else {
+                                $('#monitor-status').removeClass('bg-success').addClass('bg-danger').text('未运行');
+                                $('#btn-start-monitor').prop('disabled', false);
+                                $('#btn-stop-monitor').prop('disabled', true);
+                            }
+                            
+                            // 更新交易状态
+                            if (data.trade_running) {
+                                $('#trade-status').removeClass('bg-danger').addClass('bg-success').text('运行中');
+                                $('#btn-start-trade').prop('disabled', true);
+                                $('#btn-stop-trade').prop('disabled', false);
+                            } else {
+                                $('#trade-status').removeClass('bg-success').addClass('bg-danger').text('未运行');
+                                $('#btn-start-trade').prop('disabled', false);
+                                $('#btn-stop-trade').prop('disabled', true);
+                            }
+                            
+                            // 更新账户信息
+                            if (data.account) {
+                                const account = data.account;
+                                $('#account-info').html(`
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td>账户ID</td>
+                                            <td>${account.acc_id}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>账户类型</td>
+                                            <td>${account.acc_type}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>现金余额</td>
+                                            <td>${account.cash.toFixed(2)} ${account.currency}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>总资产</td>
+                                            <td>${account.total_assets.toFixed(2)} ${account.currency}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>持仓市值</td>
+                                            <td>${account.market_val.toFixed(2)} ${account.currency}</td>
+                                        </tr>
+                                    </table>
+                                `);
+                            } else {
+                                $('#account-info').html('<p class="text-muted">未连接API或获取账户信息失败</p>');
+                            }
+                            
+                            // 更新市场状态
+                            if (data.market) {
+                                let marketHtml = '<table class="table table-sm">';
+                                if (data.market.HK) {
+                                    marketHtml += `<tr><td>港股市场</td><td>${data.market.HK}</td></tr>`;
+                                }
+                                if (data.market.US) {
+                                    marketHtml += `<tr><td>美股市场</td><td>${data.market.US}</td></tr>`;
+                                }
+                                if (data.market.CN) {
+                                    marketHtml += `<tr><td>A股市场</td><td>${data.market.CN}</td></tr>`;
+                                }
+                                marketHtml += '</table>';
+                                $('#market-info').html(marketHtml);
+                            } else {
+                                $('#market-info').html('<p class="text-muted">未连接API或获取市场状态失败</p>');
+                            }
+                        }
+                    },
+                    error: function() {
+                        showToast('获取系统状态失败', 'error');
+                    }
+                });
+            }
+            
+            // 刷新监控股票列表
+            function refreshStocks() {
+                $.ajax({
+                    url: '/api/monitor/stocks',
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            const stocks = response.data;
+                            if (stocks && stocks.length > 0) {
+                                let html = '';
+                                stocks.forEach(stock => {
+                                    html += `
+                                        <tr>
+                                            <td>${stock.code}</td>
+                                            <td>${stock.name || '-'}</td>
+                                            <td>${stock.price ? stock.price.toFixed(3) : '-'}</td>
+                                            <td>${stock.change_rate ? (stock.change_rate > 0 ? '+' : '') + stock.change_rate.toFixed(2) + '%' : '-'}</td>
+                                            <td>${stock.volume || '-'}</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-danger btn-remove-stock" data-code="${stock.code}">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `;
+                                });
+                                $('#stock-list').html(html);
+                            } else {
+                                $('#stock-list').html('<tr><td colspan="6" class="text-center">暂无监控股票</td></tr>');
+                            }
+                        }
+                    },
+                    error: function() {
+                        showToast('获取监控股票列表失败', 'error');
+                    }
+                });
+            }
+            
+            // 刷新订单列表
+            function refreshOrders() {
+                $.ajax({
+                    url: '/api/orders',
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            const orders = response.data;
+                            if (orders && orders.length > 0) {
+                                let html = '';
+                                orders.forEach(order => {
+                                    html += `
+                                        <tr>
+                                            <td>${order.order_id}</td>
+                                            <td>${order.stock_code}</td>
+                                            <td>${order.direction === 'BUY' ? '买入' : '卖出'}</td>
+                                            <td>${order.quantity}</td>
+                                            <td>${order.price ? order.price.toFixed(3) : '市价'}</td>
+                                            <td>${getOrderStatusText(order.status)}</td>
+                                            <td>${order.create_time}</td>
+                                            <td>
+                                                ${order.status === 'submitted' || order.status === 'waiting_submit' ? 
+                                                    `<button class="btn btn-sm btn-warning btn-cancel-order" data-id="${order.order_id}">
+                                                        <i class="bi bi-x-circle"></i> 取消
+                                                    </button>` : 
+                                                    ''
+                                                }
+                                            </td>
+                                        </tr>
+                                    `;
+                                });
+                                $('#order-list').html(html);
+                            } else {
+                                $('#order-list').html('<tr><td colspan="8" class="text-center">暂无订单</td></tr>');
+                            }
+                        }
+                    },
+                    error: function() {
+                        showToast('获取订单列表失败', 'error');
+                    }
+                });
+            }
+            
+            // 刷新持仓列表
+            function refreshPositions() {
+                $.ajax({
+                    url: '/api/position',
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            const positions = response.data;
+                            if (positions && positions.length > 0) {
+                                let html = '';
+                                positions.forEach(position => {
+                                    html += `
+                                        <tr>
+                                            <td>${position.code}</td>
+                                            <td>${position.qty}</td>
+                                            <td>${position.can_sell_qty}</td>
+                                            <td>${position.cost_price.toFixed(3)}</td>
+                                            <td>${position.price.toFixed(3)}</td>
+                                            <td>${position.market_val.toFixed(2)}</td>
+                                            <td class="${position.pl >= 0 ? 'text-success' : 'text-danger'}">
+                                                ${position.pl >= 0 ? '+' : ''}${position.pl.toFixed(2)}
+                                            </td>
+                                            <td class="${position.pl_ratio >= 0 ? 'text-success' : 'text-danger'}">
+                                                ${position.pl_ratio >= 0 ? '+' : ''}${position.pl_ratio.toFixed(2)}%
+                                            </td>
+                                        </tr>
+                                    `;
+                                });
+                                $('#position-list').html(html);
+                            } else {
+                                $('#position-list').html('<tr><td colspan="8" class="text-center">暂无持仓</td></tr>');
+                            }
+                        }
+                    },
+                    error: function() {
+                        showToast('获取持仓列表失败', 'error');
+                    }
+                });
+            }
+            
+            // 刷新提醒规则列表
+            function refreshAlerts() {
+                $.ajax({
+                    url: '/api/alerts',
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            const alerts = response.data;
+                            if (alerts && alerts.length > 0) {
+                                let html = '';
+                                alerts.forEach(alert => {
+                                    html += `
+                                        <tr>
+                                            <td>${alert.id}</td>
+                                            <td>${alert.stock_code}</td>
+                                            <td>${getAlertTypeText(alert.type)}</td>
+                                            <td>${getAlertConditionText(alert.condition)}</td>
+                                            <td>${alert.value}</td>
+                                            <td>
+                                                <span class="badge ${alert.enabled ? 'bg-success' : 'bg-secondary'}">
+                                                    ${alert.enabled ? '已启用' : '已禁用'}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                ${alert.enabled ? 
+                                                    `<button class="btn btn-sm btn-secondary btn-disable-alert" data-id="${alert.id}">
+                                                        <i class="bi bi-pause-fill"></i> 禁用
+                                                    </button>` : 
+                                                    `<button class="btn btn-sm btn-success btn-enable-alert" data-id="${alert.id}">
+                                                        <i class="bi bi-play-fill"></i> 启用
+                                                    </button>`
+                                                }
+                                                <button class="btn btn-sm btn-danger btn-remove-alert" data-id="${alert.id}">
+                                                    <i class="bi bi-trash"></i> 删除
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `;
+                                });
+                                $('#alert-list').html(html);
+                            } else {
+                                $('#alert-list').html('<tr><td colspan="7" class="text-center">暂无提醒规则</td></tr>');
+                            }
+                        }
+                    },
+                    error: function() {
+                        showToast('获取提醒规则列表失败', 'error');
+                    }
+                });
+            }
+            
+            // 刷新交易策略列表
+            function refreshStrategies() {
+                $.ajax({
+                    url: '/api/strategies',
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            const strategies = response.data;
+                            if (strategies && strategies.length > 0) {
+                                let html = '';
+                                strategies.forEach(strategy => {
+                                    html += `
+                                        <tr>
+                                            <td>${strategy.name}</td>
+                                            <td>${getStrategyTypeText(strategy.type)}</td>
+                                            <td>
+                                                <span class="badge ${strategy.enabled ? 'bg-success' : 'bg-secondary'}">
+                                                    ${strategy.enabled ? '已启用' : '已禁用'}
+                                                </span>
+                                            </td>
+                                            <td>${strategy.stocks.join(', ') || '全部'}</td>
+                                            <td>
+                                                ${strategy.enabled ? 
+                                                    `<button class="btn btn-sm btn-secondary btn-disable-strategy" data-name="${strategy.name}">
+                                                        <i class="bi bi-pause-fill"></i> 禁用
+                                                    </button>` : 
+                                                    `<button class="btn btn-sm btn-success btn-enable-strategy" data-name="${strategy.name}">
+                                                        <i class="bi bi-play-fill"></i> 启用
+                                                    </button>`
+                                                }
+                                            </td>
+                                        </tr>
+                                    `;
+                                });
+                                $('#strategy-list').html(html);
+                            } else {
+                                $('#strategy-list').html('<tr><td colspan="5" class="text-center">暂无交易策略</td></tr>');
+                            }
+                        }
+                    },
+                    error: function() {
+                        showToast('获取交易策略列表失败', 'error');
+                    }
+                });
+            }
+            
+            // 刷新所有数据
+            function refreshAll() {
+                refreshStatus();
+                refreshStocks();
+                refreshOrders();
+                refreshPositions();
+                refreshAlerts();
+                refreshStrategies();
+            }
+            
+            // 获取订单状态文本
+            function getOrderStatusText(status) {
+                const statusMap = {
+                    'waiting_submit': '等待提交',
+                    'submitted': '已提交',
+                    'filled_part': '部分成交',
+                    'filled_all': '全部成交',
+                    'cancelled': '已取消',
+                    'failed': '失败'
+                };
+                return statusMap[status] || status;
+            }
+            
+            // 获取提醒类型文本
+            function getAlertTypeText(type) {
+                const typeMap = {
+                    'price': '价格',
+                    'percent': '涨跌幅',
+                    'volume': '成交量',
+                    'ma_cross': '均线交叉'
+                };
+                return typeMap[type] || type;
+            }
+            
+            // 获取提醒条件文本
+            function getAlertConditionText(condition) {
+                const conditionMap = {
+                    'above': '大于',
+                    'below': '小于',
+                    'equal': '等于'
+                };
+                return conditionMap[condition] || condition;
+            }
+            
+            // 获取策略类型文本
+            function getStrategyTypeText(type) {
+                const typeMap = {
+                    'PriceBreakoutStrategy': '价格突破策略',
+                    'MovingAverageCrossStrategy': '均线交叉策略',
+                    'RSIStrategy': 'RSI策略'
+                };
+                return typeMap[type] || type;
+            }
+            
+            // 连接API
+            $('#btn-connect').click(function() {
+                $.ajax({
+                    url: '/api/connect',
+                    method: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStatus();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('连接API请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 断开API连接
+            $('#btn-disconnect').click(function() {
+                $.ajax({
+                    url: '/api/disconnect',
+                    method: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStatus();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('断开API连接请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 启动股票监控
+            $('#btn-start-monitor').click(function() {
+                $.ajax({
+                    url: '/api/monitor/start',
+                    method: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStatus();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('启动股票监控请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 停止股票监控
+            $('#btn-stop-monitor').click(function() {
+                $.ajax({
+                    url: '/api/monitor/stop',
+                    method: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStatus();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('停止股票监控请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 添加监控股票
+            $('#btn-add-stock').click(function() {
+                const stockCode = $('#stock-code').val().trim();
+                const market = $('#stock-market').val();
+                
+                if (!stockCode) {
+                    showToast('请输入股票代码', 'error');
+                    return;
+                }
+                
+                $.ajax({
+                    url: '/api/monitor/add',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        stock_code: stockCode,
+                        market: market
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            $('#stock-code').val('');
+                            refreshStocks();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('添加监控股票请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 移除监控股票
+            $(document).on('click', '.btn-remove-stock', function() {
+                const stockCode = $(this).data('code');
+                
+                $.ajax({
+                    url: '/api/monitor/remove',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        stock_code: stockCode
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStocks();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('移除监控股票请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 启动自动交易
+            $('#btn-start-trade').click(function() {
+                $.ajax({
+                    url: '/api/trade/start',
+                    method: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStatus();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('启动自动交易请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 停止自动交易
+            $('#btn-stop-trade').click(function() {
+                $.ajax({
+                    url: '/api/trade/stop',
+                    method: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStatus();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('停止自动交易请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 手动下单
+            $('#order-form').submit(function(e) {
+                e.preventDefault();
+                
+                const stockCode = $('#order-stock-code').val().trim();
+                const market = $('#order-market').val();
+                const direction = $('#order-direction').val();
+                const quantity = $('#order-quantity').val();
+                const price = $('#order-price').val() || null;
+                
+                $.ajax({
+                    url: '/api/order',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        stock_code: stockCode,
+                        market: market,
+                        direction: direction,
+                        quantity: quantity,
+                        price: price
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            $('#order-form')[0].reset();
+                            refreshOrders();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('提交订单请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 取消订单
+            $(document).on('click', '.btn-cancel-order', function() {
+                const orderId = $(this).data('id');
+                
+                $.ajax({
+                    url: '/api/order/cancel',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        order_id: orderId
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshOrders();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('取消订单请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 添加提醒规则
+            $('#alert-form').submit(function(e) {
+                e.preventDefault();
+                
+                const stockCode = $('#alert-stock-code').val().trim();
+                const alertType = $('#alert-type').val();
+                const condition = $('#alert-condition').val();
+                const value = $('#alert-value').val();
+                
+                $.ajax({
+                    url: '/api/alert/add',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        stock_code: stockCode,
+                        type: alertType,
+                        condition: condition,
+                        value: value
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            $('#alert-form')[0].reset();
+                            refreshAlerts();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('添加提醒规则请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 移除提醒规则
+            $(document).on('click', '.btn-remove-alert', function() {
+                const alertId = $(this).data('id');
+                
+                $.ajax({
+                    url: '/api/alert/remove',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        alert_id: alertId
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshAlerts();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('移除提醒规则请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 启用提醒规则
+            $(document).on('click', '.btn-enable-alert', function() {
+                const alertId = $(this).data('id');
+                
+                $.ajax({
+                    url: '/api/alert/enable',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        alert_id: alertId
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshAlerts();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('启用提醒规则请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 禁用提醒规则
+            $(document).on('click', '.btn-disable-alert', function() {
+                const alertId = $(this).data('id');
+                
+                $.ajax({
+                    url: '/api/alert/disable',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        alert_id: alertId
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshAlerts();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('禁用提醒规则请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 启用交易策略
+            $(document).on('click', '.btn-enable-strategy', function() {
+                const strategyName = $(this).data('name');
+                
+                $.ajax({
+                    url: '/api/strategy/enable',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        strategy_name: strategyName
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStrategies();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('启用交易策略请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 禁用交易策略
+            $(document).on('click', '.btn-disable-strategy', function() {
+                const strategyName = $(this).data('name');
+                
+                $.ajax({
+                    url: '/api/strategy/disable',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        strategy_name: strategyName
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStrategies();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('禁用交易策略请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 启动系统
+            $('#btn-start-system').click(function() {
+                $.ajax({
+                    url: '/api/system/start',
+                    method: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStatus();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('启动系统请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 停止系统
+            $('#btn-stop-system').click(function() {
+                $.ajax({
+                    url: '/api/system/stop',
+                    method: 'POST',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast(response.message);
+                            refreshStatus();
+                        } else {
+                            showToast(response.message, 'error');
+                        }
+                    },
+                    error: function() {
+                        showToast('停止系统请求失败', 'error');
+                    }
+                });
+            });
+            
+            // 初始化页面
+            refreshAll();
+            
+            // 设置定时刷新
+            refreshInterval = setInterval(refreshAll, 10000);
+            
+            // 页面关闭时清除定时器
+            $(window).on('beforeunload', function() {
+                clearInterval(refreshInterval);
+            });
+        });
+    </script>
+</body>
+</html>
