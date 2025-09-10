@@ -1,0 +1,72 @@
+{
+    "api": {
+        "host": "127.0.0.1",
+        "port": 11111,
+        "timeout": 5,
+        "retry_count": 2
+    },
+    "account": {
+        "trade_env": "SIMULATE",
+        "trade_market": "HK",
+        "acc_id": 0
+    },
+    "monitor": {
+        "stocks": [
+            {
+                "code": "HK.00700",
+                "name": "腾讯控股",
+                "alerts": [
+                    {
+                        "type": "price_above",
+                        "value": 400.0,
+                        "message": "腾讯控股价格超过400港元"
+                    }
+                ]
+            }
+        ],
+        "refresh_interval": 5,
+        "notification_methods": ["console"]
+    },
+    "trading": {
+        "strategies": [
+            {
+                "name": "测试突破策略",
+                "enabled": true,
+                "stock": "HK.00700",
+                "conditions": {
+                    "buy": {
+                        "type": "price_above",
+                        "value": 380.0
+                    },
+                    "sell": {
+                        "type": "price_below",
+                        "value": 360.0
+                    }
+                },
+                "quantity": 100,
+                "order_type": "MARKET"
+            }
+        ],
+        "risk_control": {
+            "max_position_value": 50000,
+            "max_single_order_value": 5000,
+            "daily_loss_limit_percent": 1.0
+        }
+    },
+    "notification": {
+        "email": {
+            "enabled": false,
+            "smtp_server": "smtp.example.com",
+            "smtp_port": 587,
+            "username": "test@example.com",
+            "password": "",
+            "recipients": ["test@example.com"]
+        }
+    },
+    "logging": {
+        "level": "DEBUG",
+        "file": "test_futu_trader.log",
+        "max_size": 1048576,
+        "backup_count": 3
+    }
+}
