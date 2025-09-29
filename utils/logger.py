@@ -35,23 +35,36 @@ class ColoredFormatter(logging.Formatter):
         return super().format(record)
 
 
-def setup_logger(config):
+def setup_logger(name_or_config="futu_trader", level=logging.INFO, log_file=None):
     """设置日志记录器
     
     Args:
-        config: 日志配置信息
+        name_or_config: 日志记录器名称或配置字典
+        level: 日志级别（当name_or_config为字符串时使用）
+        log_file: 日志文件路径（当name_or_config为字符串时使用）
         
     Returns:
         logging.Logger: 配置好的日志记录器
     """
-    # 获取配置
-    log_level = getattr(logging, config.get("level", "INFO"))
-    log_file = config.get("file", "futu_trader.log")
-    max_size = config.get("max_size", 10 * 1024 * 1024)  # 默认10MB
-    backup_count = config.get("backup_count", 5)
+    # 处理不同的调用方式
+    if isinstance(name_or_config, dict):
+        # 新的配置字典方式
+        config = name_or_config
+        name = "futu_trader"
+        log_level = getattr(logging, config.get("level", "INFO"))
+        log_file = config.get("file", "futu_trader.log")
+        max_size = config.get("max_size", 10 * 1024 * 1024)  # 默认10MB
+        backup_count = config.get("backup_count", 5)
+    else:
+        # 旧的参数方式
+        name = name_or_config
+        log_level = level
+        log_file = log_file or "futu_trader.log"
+        max_size = 10 * 1024 * 1024  # 默认10MB
+        backup_count = 5
     
     # 创建日志记录器
-    logger = logging.getLogger("futu_trader")
+    logger = logging.getLogger(name)
     logger.setLevel(log_level)
     
     # 清除已有的处理器

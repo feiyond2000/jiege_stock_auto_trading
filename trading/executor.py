@@ -17,7 +17,7 @@ import futu as ft
 class TradeExecutor:
     """交易执行器"""
     
-    def __init__(self, connection, order_manager, strategy_manager, config, notification, logger=None):
+    def __init__(self, connection, order_manager, strategy_manager, config, notification_manager, logger_obj=None):
         """初始化交易执行器
         
         Args:
@@ -32,8 +32,8 @@ class TradeExecutor:
         self.order_manager = order_manager
         self.strategy_manager = strategy_manager
         self.config = config
-        self.notification = notification
-        self.logger = logger or logging.getLogger("futu_trader")
+        self.notification = notification_manager
+        self.logger = logger_obj or logging.getLogger("futu_trader")
         
         self.running = False
         self.thread = None
@@ -254,10 +254,10 @@ class TradeExecutor:
     
     def get_market_status(self, market=ft.Market.HK):
         """获取市场状态
-        
+
         Args:
             market: 市场类型
-            
+
         Returns:
             dict: 市场状态
         """
@@ -265,63 +265,35 @@ class TradeExecutor:
         if not quote_ctx:
             self.logger.error("获取行情上下文失败")
             return None
-        
+
         try:
             # 获取市场状态
             ret, data = quote_ctx.get_global_state()
             if ret != ft.RET_OK:
                 self.logger.error(f"获取市场状态失败: {data}")
                 return None
-            
-            # 处理返回的数据格式
-            market_status = {}
-            market_str = str(market)
-            
-            # 检查数据类型并处理
-            if hasattr(data, 'iterrows'):
-                # DataFrame格式
-                for _, row in data.iterrows():
-                    if str(row.get('market', '')) == market_str:
-                        market_status = {
-                            "market": str(row.get('market', '')),
-                            "market_state": str(row.get('market_state', 'UNKNOWN')),
-                            "time_zone": str(row.get('time_zone', '')),
-                            "time": str(row.get('time', ''))
-                        }
-                        break
-            elif isinstance(data, dict):
-                # 字典格式
-                if str(data.get('market', '')) == market_str:
-                    market_status = {
-                        "market": str(data.get('market', '')),
-                        "market_state": str(data.get('market_state', 'UNKNOWN')),
-                        "time_zone": str(data.get('time_zone', '')),
-                        "time": str(data.get('time', ''))
-                    }
-                else:
-                    # 检查嵌套结构
-                    for key, value in data.items():
-                        if isinstance(value, dict) and str(value.get('market', '')) == market_str:
-                            market_status = {
-                                "market": str(value.get('market', '')),
-                                "market_state": str(value.get('market_state', 'UNKNOWN')),
-                                "time_zone": str(value.get('time_zone', '')),
-                                "time": str(value.get('time', ''))
-                            }
-                            break
-            elif isinstance(data, list):
-                # 列表格式
-                for item in data:
-                    if isinstance(item, dict) and str(item.get('market', '')) == market_str:
-                        market_status = {
-                            "market": str(item.get('market', '')),
-                            "market_state": str(item.get('market_state', 'UNKNOWN')),
-                            "time_zone": str(item.get('time_zone', '')),
-                            "time": str(item.get('time', ''))
-                        }
-                        break
-            
-            return market_status if market_status else {"market": market_str, "market_state": "UNKNOWN"}
+
+            # 市场代码映射
+            market_map = {
+                ft.Market.HK: "market_hk",
+                ft.Market.US: "market_us", 
+                ft.Market.SH: "market_sh",
+                ft.Market.SZ: "market_sz"
+            }
+
+            market_key = market_map.get(market)
+            if not market_key:
+                self.logger.error(f"不支持的市场: {market}")
+                return None
+
+            market_state = data.get(market_key, "UNKNOWN")
+
+            return {
+                "market": str(market),
+                "market_state": str(market_state),
+                "time_zone": "UTC+8",
+                "time": str(data.get('timestamp', ''))
+            }
         except Exception as e:
             self.logger.error(f"获取市场状态时出错: {e}")
             return None

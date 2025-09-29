@@ -11,6 +11,7 @@ import logging
 import uuid
 from datetime import datetime
 import futu as ft
+import pandas as pd
 
 
 class OrderManager:
@@ -284,6 +285,32 @@ class OrderManager:
                 self.logger.error(f"查询持仓失败: {data}")
                 return None
             
+            # 确保market_val字段存在且为数值类型
+            if data is not None and len(data) > 0:
+                # 如果market_val不存在，尝试使用其他字段计算
+                if 'market_val' not in data.columns:
+                    if 'qty' in data.columns and 'market_price' in data.columns:
+                        data['market_val'] = data['qty'] * data['market_price']
+                    elif 'qty' in data.columns and 'last_price' in data.columns:
+                        data['market_val'] = data['qty'] * data['last_price']
+                    else:
+                        data['market_val'] = 0.0
+                else:
+                    # 确保market_val为数值类型
+                    data['market_val'] = pd.to_numeric(data['market_val'], errors='coerce').fillna(0.0)
+                
+                # 确保cost_price存在
+                if 'cost_price' not in data.columns:
+                    data['cost_price'] = 0.0
+                else:
+                    data['cost_price'] = pd.to_numeric(data['cost_price'], errors='coerce').fillna(0.0)
+                
+                # 确保qty存在
+                if 'qty' not in data.columns:
+                    data['qty'] = 0
+                else:
+                    data['qty'] = pd.to_numeric(data['qty'], errors='coerce').fillna(0).astype(int)
+            
             return data
         except Exception as e:
             self.logger.error(f"获取持仓信息时出错: {e}")
@@ -305,12 +332,42 @@ class OrderManager:
             return None
         
         try:
+            # 获取账户列表
+            ret, acc_list = trade_ctx.get_acc_list()
+            if ret != ft.RET_OK:
+                self.logger.error(f"获取账户列表失败: {acc_list}")
+                return None
+            
+            if len(acc_list) == 0:
+                self.logger.error("没有可用的交易账户")
+                return None
+            
+            # 获取第一个账户的信息
+            acc_id = acc_list['acc_id'][0]
+            acc_type = acc_list['acc_type'][0] if 'acc_type' in acc_list.columns else acc_list['trd_env'][0]
+            
             # 查询账户资金
             ret, data = trade_ctx.accinfo_query(trd_env=trade_env)
             
             if ret != ft.RET_OK:
                 self.logger.error(f"查询账户资金失败: {data}")
                 return None
+            
+            # 添加账户ID和账户类型到数据中
+            data['acc_id'] = [acc_id]
+            data['acc_type'] = [acc_type]
+            
+            # 处理货币字段，如果为N/A则使用默认值
+            if 'currency' in data.columns and str(data['currency'].iloc[0]) == 'N/A':
+                # 根据市场类型设置默认货币
+                if 'HK' in str(acc_type).upper():
+                    data['currency'] = ['HKD']
+                elif 'US' in str(acc_type).upper():
+                    data['currency'] = ['USD']
+                elif 'CN' in str(acc_type).upper():
+                    data['currency'] = ['CNY']
+                else:
+                    data['currency'] = ['HKD']
             
             return data
         except Exception as e:

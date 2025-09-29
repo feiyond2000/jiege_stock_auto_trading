@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
 """
@@ -29,6 +29,7 @@ try:
     import smtplib
     from email.mime.text import MIMEText
     from email.mime.multipart import MIMEMultipart
+    from email.header import Header
     EMAIL_AVAILABLE = True
 except ImportError:
     EMAIL_AVAILABLE = False
@@ -72,6 +73,7 @@ class NotificationManager:
             level: 通知级别 (INFO, WARNING, ERROR)
         """
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        # 确保标题中的中文字符正确编码
         formatted_title = f"{title} [{timestamp}]"
         
         for method in self.notification_methods:
@@ -158,21 +160,21 @@ class NotificationManager:
                 msg = MIMEMultipart()
                 msg["From"] = username
                 msg["To"] = ", ".join(recipients)
-                msg["Subject"] = title
+                msg["Subject"] = Header(title, 'utf-8')
                 
-                # 添加正文
+                # 添加正文 - 使用UTF-8编码
                 body = f"""{message}
 
 ---
-杰哥自动化交易系统
-发送时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+Automated Trading System
+Sent at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 
-配置提示：
-- 如果您收到此邮件，说明SMTP配置正确
-- 如果收到此邮件但之前失败，请检查网络连接
-- 如果持续失败，请验证邮箱授权码是否正确
+Configuration Notes:
+- If you receive this email, SMTP configuration is correct
+- If you received this after previous failures, check network connection
+- If failures persist, verify email authorization code
 """
-                msg.attach(MIMEText(body, "plain"))
+                msg.attach(MIMEText(body, "plain", "utf-8"))
                 
                 # 发送邮件
                 server.send_message(msg)

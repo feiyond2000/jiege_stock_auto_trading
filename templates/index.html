@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>杰哥自动化交易系统</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/bootstrap-icons.min.css">
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -501,8 +501,9 @@
     <div class="toast-container"></div>
 
     <!-- JavaScript 库 -->
-    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js"></script>
     <script>
         $(document).ready(function() {
             // 全局变量
@@ -610,13 +611,19 @@
                             if (data.market) {
                                 let marketHtml = '<table class="table table-sm">';
                                 if (data.market.HK) {
-                                    marketHtml += `<tr><td>港股市场</td><td>${data.market.HK}</td></tr>`;
+                                    const hkState = getMarketStateText(data.market.HK);
+                                    const hkClass = getMarketStateClass(data.market.HK);
+                                    marketHtml += `<tr><td>港股市场</td><td><span class="${hkClass}">${hkState}</span></td></tr>`;
                                 }
                                 if (data.market.US) {
-                                    marketHtml += `<tr><td>美股市场</td><td>${data.market.US}</td></tr>`;
+                                    const usState = getMarketStateText(data.market.US);
+                                    const usClass = getMarketStateClass(data.market.US);
+                                    marketHtml += `<tr><td>美股市场</td><td><span class="${usClass}">${usState}</span></td></tr>`;
                                 }
                                 if (data.market.CN) {
-                                    marketHtml += `<tr><td>A股市场</td><td>${data.market.CN}</td></tr>`;
+                                    const cnState = getMarketStateText(data.market.CN);
+                                    const cnClass = getMarketStateClass(data.market.CN);
+                                    marketHtml += `<tr><td>A股市场</td><td><span class="${cnClass}">${cnState}</span></td></tr>`;
                                 }
                                 marketHtml += '</table>';
                                 $('#market-info').html(marketHtml);
@@ -642,13 +649,15 @@
                             if (stocks && stocks.length > 0) {
                                 let html = '';
                                 stocks.forEach(stock => {
+                                    const priceChangeClass = stock.change_percent > 0 ? 'text-success' : 
+                                                           stock.change_percent < 0 ? 'text-danger' : 'text-muted';
                                     html += `
                                         <tr>
                                             <td>${stock.code}</td>
                                             <td>${stock.name || '-'}</td>
-                                            <td>${stock.price ? stock.price.toFixed(3) : '-'}</td>
-                                            <td>${stock.change_rate ? (stock.change_rate > 0 ? '+' : '') + stock.change_rate.toFixed(2) + '%' : '-'}</td>
-                                            <td>${stock.volume || '-'}</td>
+                                            <td class="${priceChangeClass}">${stock.current_price ? stock.current_price.toFixed(2) : '-'}</td>
+                                            <td class="${priceChangeClass}">${stock.change_percent ? (stock.change_percent > 0 ? '+' : '') + stock.change_percent.toFixed(2) + '%' : '-'}</td>
+                                            <td>${stock.volume ? stock.volume.toLocaleString() : '-'}</td>
                                             <td>
                                                 <button class="btn btn-sm btn-danger btn-remove-stock" data-code="${stock.code}">
                                                     <i class="bi bi-trash"></i>
@@ -1036,7 +1045,7 @@
                     }
                 });
             });
-            
+
             // 启动自动交易
             $('#btn-start-trade').click(function() {
                 $.ajax({

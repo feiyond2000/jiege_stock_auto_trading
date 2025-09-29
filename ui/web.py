@@ -70,7 +70,7 @@ def init_system(config_path="config.json"):
         # 初始化通知管理器
         notification_config = config.get("notification", {})
         notification = NotificationManager(notification_config, logger)
-        
+
         # 初始化API连接
         api_config = config.get("api", {})
         host = api_config.get("host", "127.0.0.1")
@@ -87,14 +87,10 @@ def init_system(config_path="config.json"):
         order_manager = OrderManager(connection, trading_config, notification, logger)
         
         # 初始化策略管理器
-        strategy_manager = StrategyManager(connection, order_manager, trading_config, logger)
+        strategy_manager = StrategyManager(connection, order_manager, trading_config, notification, logger)
         
         # 初始化交易执行器
-        trade_executor = TradeExecutor(connection, order_manager, strategy_manager, trading_config, notification)
-        
-        # 初始化通知管理器
-        notification_config = config.get("notification", {})
-        notification = NotificationManager(notification_config, logger)
+        trade_executor = TradeExecutor(connection=connection, order_manager=order_manager, strategy_manager=strategy_manager, config=trading_config, notification_manager=notification, logger_obj=logger)
         
         # 初始化提醒管理器
         alert_manager = AlertManager(notification, logger)
@@ -224,7 +220,39 @@ def api_monitor_stocks():
     """获取监控股票列表"""
     try:
         stocks = stock_monitor.get_stocks()
-        return jsonify({"success": True, "data": stocks})
+        
+        # 获取实时股票数据
+        enriched_stocks = []
+        for stock in stocks:
+            stock_data = stock_monitor.get_stock_data(stock['code'])
+            enriched_stock = {
+                'code': stock['code'],
+                'name': stock.get('name', stock['code']),
+                'current_price': None,
+                'price_change': None,
+                'volume': None,
+                'change_percent': None,
+                'open_price': None,
+                'high_price': None,
+                'low_price': None,
+                'turnover': None
+            }
+            
+            if stock_data:
+                enriched_stock.update({
+                    'current_price': stock_data.get('last_price'),
+                    'price_change': stock_data.get('change_percent'),
+                    'volume': stock_data.get('volume'),
+                    'change_percent': stock_data.get('change_percent'),
+                    'open_price': stock_data.get('open_price'),
+                    'high_price': stock_data.get('high_price'),
+                    'low_price': stock_data.get('low_price'),
+                    'turnover': stock_data.get('turnover')
+                })
+            
+            enriched_stocks.append(enriched_stock)
+        
+        return jsonify({"success": True, "data": enriched_stocks})
     except Exception as e:
         logger.error(f"获取监控股票列表出错: {e}")
         return jsonify({"success": False, "message": str(e)})
