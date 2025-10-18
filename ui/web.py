@@ -219,6 +219,9 @@ def api_monitor_stop():
 def api_monitor_stocks():
     """获取监控股票列表"""
     try:
+        # 强制更新股票数据
+        stock_monitor._update_stock_data()
+        
         stocks = stock_monitor.get_stocks()
         
         # 获取实时股票数据
@@ -379,6 +382,10 @@ def api_order():
         elif market == "CN":
             market_type = ft.Market.SH
         
+        # 检查是否在交易时间内
+        if not trade_executor._is_trading_time():
+            return jsonify({"success": False, "message": "当前不在交易时间内，无法下单"})
+
         order_info = trade_executor.execute_manual_order(
             stock_code=stock_code,
             direction=direction,
@@ -548,7 +555,13 @@ def api_quote():
             return jsonify({"success": False, "message": "请提供股票代码"})
         
         # 获取行情上下文
-        quote_ctx = connection.get_quote_ctx()
+        quote_ctx = None
+        for _ in range(3): # 尝试获取3次
+            quote_ctx = connection.get_quote_ctx()
+            if quote_ctx:
+                break
+            time.sleep(1) # 等待1秒后重试
+
         if not quote_ctx:
             return jsonify({"success": False, "message": "获取行情上下文失败"})
         

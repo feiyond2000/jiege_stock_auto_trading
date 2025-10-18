@@ -649,14 +649,14 @@
                             if (stocks && stocks.length > 0) {
                                 let html = '';
                                 stocks.forEach(stock => {
-                                    const priceChangeClass = stock.change_percent > 0 ? 'text-success' : 
-                                                           stock.change_percent < 0 ? 'text-danger' : 'text-muted';
+                                    const priceChangeColor = stock.change_percent > 0 ? '#dc3545' :
+                                                           stock.change_percent < 0 ? '#198754' : '#6c757d';
                                     html += `
                                         <tr>
                                             <td>${stock.code}</td>
                                             <td>${stock.name || '-'}</td>
-                                            <td class="${priceChangeClass}">${stock.current_price ? stock.current_price.toFixed(2) : '-'}</td>
-                                            <td class="${priceChangeClass}">${stock.change_percent ? (stock.change_percent > 0 ? '+' : '') + stock.change_percent.toFixed(2) + '%' : '-'}</td>
+                                            <td style="color: ${priceChangeColor};">${stock.current_price ? stock.current_price.toFixed(2) : '-'}</td>
+                                            <td style="color: ${priceChangeColor};">${stock.change_percent ? (stock.change_percent > 0 ? '+' : '') + stock.change_percent.toFixed(2) + '%' : '-'}</td>
                                             <td>${stock.volume ? stock.volume.toLocaleString() : '-'}</td>
                                             <td>
                                                 <button class="btn btn-sm btn-danger btn-remove-stock" data-code="${stock.code}">
@@ -740,10 +740,10 @@
                                             <td>${position.cost_price.toFixed(3)}</td>
                                             <td>${position.price.toFixed(3)}</td>
                                             <td>${position.market_val.toFixed(2)}</td>
-                                            <td class="${position.pl >= 0 ? 'text-success' : 'text-danger'}">
+                                            <td style="color: ${position.pl >= 0 ? '#dc3545' : '#198754'};">
                                                 ${position.pl >= 0 ? '+' : ''}${position.pl.toFixed(2)}
                                             </td>
-                                            <td class="${position.pl_ratio >= 0 ? 'text-success' : 'text-danger'}">
+                                            <td style="color: ${position.pl_ratio >= 0 ? '#dc3545' : '#198754'};">
                                                 ${position.pl_ratio >= 0 ? '+' : ''}${position.pl_ratio.toFixed(2)}%
                                             </td>
                                         </tr>

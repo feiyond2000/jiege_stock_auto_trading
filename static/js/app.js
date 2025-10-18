@@ -50,20 +50,20 @@ function getMarketStateClass(state) {
         case 'FUTURE_OPEN':
         case 'FUTURE_BREAK_OVER':
         case 'NIGHT_OPEN':
-            return 'text-success';
+            return '';
         case 'CLOSE':
         case 'CLOSED':
-            return 'text-danger';
+            return '';
         case 'PRE_OPEN':
         case 'PREOPEN':
-            return 'text-warning';
+            return '';
         case 'AFTER_HOURS':
         case 'AFTERHOURS':
-            return 'text-info';
+            return '';
         case 'BREAK':
-            return 'text-secondary';
+            return '';
         case 'AUCTION':
-            return 'text-primary';
+            return '';
         case 'UNKNOWN':
         case 'UNAVAILABLE':
         default:

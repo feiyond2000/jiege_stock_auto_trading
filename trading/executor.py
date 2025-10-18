@@ -267,6 +267,8 @@ class TradeExecutor:
             return None
 
         try:
+            self.logger.debug(f"get_market_status: Before get_global_state. self.connection.connected: {self.connection.connected}")
+            self.logger.debug(f"get_market_status: Before get_global_state. quote_ctx id: {id(quote_ctx)}, self.connection.quote_ctx id: {id(self.connection.quote_ctx)}")
             # 获取市场状态
             ret, data = quote_ctx.get_global_state()
             if ret != ft.RET_OK:
@@ -297,3 +299,6 @@ class TradeExecutor:
         except Exception as e:
             self.logger.error(f"获取市场状态时出错: {e}")
             return None
+        finally:
+            if quote_ctx:
+                quote_ctx.close()

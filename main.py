@@ -19,6 +19,7 @@ from logging.handlers import RotatingFileHandler
 from futu_api.connection import FutuConnection
 from market_monitor.stock_monitor import StockMonitor
 from trading.strategy import StrategyManager
+from trading.order import OrderManager # 导入 OrderManager
 from utils.logger import setup_logger
 from utils.notification import NotificationManager
 
@@ -52,6 +53,14 @@ class FutuTrader:
             logger=self.logger
         )
         
+        # 初始化订单管理器
+        self.order_manager = OrderManager( # 初始化 OrderManager
+            connection=self.connection,
+            config=self.config["trading"],
+            notification=self.notification,
+            logger=self.logger
+        )
+
         # 初始化股票监控器
         self.monitor = StockMonitor(
             connection=self.connection,
@@ -63,6 +72,7 @@ class FutuTrader:
         # 初始化交易策略管理器
         self.strategy_manager = StrategyManager(
             connection=self.connection,
+            order_manager=self.order_manager, # 传递 order_manager 实例
             config=self.config["trading"],
             notification=self.notification,
             logger=self.logger
@@ -105,7 +115,7 @@ class FutuTrader:
             self.monitor.start()
             
             self.logger.info("启动交易策略管理器...")
-            self.strategy_manager.start()
+            self.strategy_manager.run_strategies() # 将 start() 改为 run_strategies()
             
             self.running = True
             self.logger.info("富途证券自动化交易系统已启动")
@@ -126,7 +136,7 @@ class FutuTrader:
         
         if hasattr(self, 'strategy_manager'):
             self.logger.info("停止交易策略管理器...")
-            self.strategy_manager.stop()
+            self.strategy_manager.stop_strategies() # 将 stop() 改为 stop_strategies()
         
         if hasattr(self, 'monitor'):
             self.logger.info("停止股票监控...")

@@ -338,6 +338,11 @@ class FutuTraderCLI(cmd.Cmd):
             return
         
         try:
+            # 检查是否在交易时间内
+            if not self.trade_executor._is_trading_time():
+                print("当前不在交易时间内，无法下单")
+                return
+
             # 转换市场类型
             market_type = ft.Market.HK
             if market == "US":

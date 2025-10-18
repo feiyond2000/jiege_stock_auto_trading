@@ -181,11 +181,15 @@ class StockMonitor:
                 volume = row['volume']
                 turnover = row['turnover']
                 
-                # 计算涨跌幅
-                if open_price > 0:
-                    change_percent = (last_price - open_price) / open_price * 100
-                else:
-                    change_percent = 0
+                # 使用API返回的涨跌幅，而不是自己计算
+                raw_change_percent = row.get('change_percent', 0.0)
+                change_percent = raw_change_percent
+                if not isinstance(change_percent, (int, float)):
+                    try:
+                        change_percent = float(change_percent)
+                    except ValueError:
+                        change_percent = 0.0
+                self.logger.debug(f"股票 {code} 原始 change_percent: {raw_change_percent}, 处理后 change_percent: {change_percent}")
                 
                 # 存储数据
                 if code not in self.stock_data:
